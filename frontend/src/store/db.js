@@ -16,7 +16,10 @@ export const ago = n => {
 
 export const today = ago(0);
 export const tmr = ago(-1);
-export const fd = d => new Date(d + 'T00:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+export const fd = d => {
+  const dt = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T00:00:00') : new Date(d);
+  return isNaN(dt) ? '—' : dt.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+};
 export const STEPS = ['Pending', 'Accepted', 'Out for delivery', 'Delivered'];
 export const HOME = { c: '/menu', a: '/admin/orders', r: '/rider' };
 
