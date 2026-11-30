@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import ConfirmModal from './ConfirmModal';
 
 const CustomerLayout = ({ active, name, onLogout, cartCount, onCartClick, children }) => {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
   return (
     <>
       <header className="topbar">
@@ -20,10 +24,22 @@ const CustomerLayout = ({ active, name, onLogout, cartCount, onCartClick, childr
               {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
             </button>
           )}
-          <button className="button secondary small" onClick={onLogout}>Log out</button>
+          <button className="button secondary small" onClick={() => setConfirmOpen(true)}>Log out</button>
         </nav>
       </header>
+
       <main className="page">{children}</main>
+
+      {confirmOpen && (
+        <ConfirmModal
+          title="Log out?"
+          message="Are you sure you want to log out?"
+          confirmLabel="Log out"
+          cancelLabel="Cancel"
+          onClose={() => setConfirmOpen(false)}
+          onConfirm={onLogout}
+        />
+      )}
     </>
   );
 };

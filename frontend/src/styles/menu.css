@@ -58,6 +58,8 @@
   padding: 0;
   border-radius: 14px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .pimg {
@@ -83,6 +85,11 @@
   flex-direction: column;
   gap: 8px;
   padding: 14px;
+  flex: 1;
+}
+
+.food-body .row.between {
+  margin-top: auto;
 }
 
 /* ── Cart panel ── */
