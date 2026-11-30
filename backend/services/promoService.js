@@ -94,7 +94,7 @@ export const deletePromo = async (code) => {
 }
 
 // validate
-export const validatePromo = async (code, subtotal, userID) => {
+export const validatePromo = async (code, subtotal, userId) => {
     if (!code) {
         throw new PromoError('Promo code is required.');
     }
