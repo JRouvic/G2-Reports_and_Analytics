@@ -3,6 +3,7 @@ import * as orderItemModel from '../models/orderItemModel.js';
 import * as orderLogModel  from '../models/orderLogModel.js';
 import * as itemModel from '../models/itemModel.js';
 import * as promoModel from '../models/promoModel.js';
+import { PromoError } from './promoService.js';
 import * as riderModel     from '../models/riderModel.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -106,18 +107,26 @@ export const placeOrder = async (userId, customerName, body) => {
             body.promo_code.toUpperCase()
         );
 
-        if (!promo.length || !promo[0].enabled || promo[0].expires_on <= today()) {
-            throw new Error('This promo code is invalid or has expired.');
+        if (!promo.length || !promo[0].enabled || promo[0].expires_on <= promoModel.localToday()) {
+            throw new PromoError('This promo code is invalid or has expired.', 404);
         }
 
         if (promo[0].usage_limit && promo[0].used_count >= promo[0].usage_limit) {
-            throw new Error('This promo code has reached its usage limit.');
+            throw new PromoError('This promo code has reached its usage limit.', 409);
+        }
+
+        if (promo[0].once_per_user && await promoModel.userAlreadyUsed(promo[0].code, userId)) {
+            throw new PromoError('You have already used this promo code.', 409);
         }
 
         if (subtotal < promo[0].min_order) {
-            throw new Error(
+            throw new PromoError(
                 `Minimum order for this code is ₱${Number(promo[0].min_order).toFixed(2)}.`
             );
+        }
+
+        if (!(await promoModel.claimUse(promo[0].code))) {
+            throw new PromoError('This promo code has reached its usage limit.', 409);
         }
 
         disc = Math.min(subtotal, Math.round(
@@ -131,27 +140,32 @@ export const placeOrder = async (userId, customerName, body) => {
 
     const total = subtotal - disc + fee + rushFee;
 
-    const orderId = await orderModel.insert({
-        userId,
-        customerName,
-        address: body.address,
-        wantDate: body.want_date,
-        isRush: body.is_rush ? 1 : 0,
-        subtotal,
-        discount: disc,
-        promoCode: usedCode,
-        deliveryFee: fee + rushFee,
-        total,
-    });
+   let orderId;
+    try {
+        orderId = await orderModel.insert({
+            userId,
+            customerName,
+            address: body.address,
+            wantDate: body.want_date,
+            isRush: body.is_rush ? 1 : 0,
+            subtotal,
+            discount: disc,
+            promoCode: usedCode,
+            deliveryFee: fee + rushFee,
+            total,
+        });
 
     await orderItemModel.insert({
-        orderId,
-        items: enrichedItems
-    });
-    await orderLogModel.insert({ 
-        orderId, 
-        note: 'Order placed by customer' });
-    if (usedCode) await promoModel.incrementUsed(usedCode);
+            orderId,
+            items: enrichedItems
+        });
+        await orderLogModel.insert({ 
+            orderId, 
+            note: 'Order placed by customer' });
+    } catch (e) {
+        if (usedCode) await promoModel.decrementUsed(usedCode);
+        throw e;
+    }
 
     return orderId;
 };

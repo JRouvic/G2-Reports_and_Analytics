@@ -39,7 +39,7 @@ export const place = async (req, res) => {
         });
     } catch(e) {
         console.log(e);
-        res.status(500).json({
+        res.status(e.status || 500).json({
             error: `${e.message || "Internal Server Error"}`
         });
     }
@@ -56,7 +56,7 @@ export const accept = async (req, res) => {
         });
     } catch(e) {
         console.log(e);
-        res.status(500).json({
+        res.status(e.status || 500).json({
             error: `${e.message || "Internal Server Error"}`
         });
     }
@@ -74,7 +74,7 @@ export const decline = async (req, res) => {
         });
     } catch(e) {
         console.log(e);
-        res.status(500).json({
+        res.status(e.status || 500).json({
             error: `${e.message || "Internal Server Error"}`
         });
     }
@@ -92,7 +92,7 @@ export const assign = async (req, res) => {
         });
     } catch(e) {
         console.log(e);
-        res.status(500).json({
+        res.status(e.status || 500).json({
             error: `${e.message || "Internal Server Error"}`
         });
     }
@@ -109,7 +109,7 @@ export const cashCollected = async (req, res) => {
         });
     } catch(e) {
         console.log(e);
-        res.status(500).json({
+        res.status(e.status || 500).json({
             error: `${e.message || "Internal Server Error"}`
         });
     }
@@ -127,7 +127,7 @@ export const uploadProof = async (req, res) => {
         });
     } catch(e) {
         console.log(e);
-        res.status(500).json({
+        res.status(e.status || 500).json({
             error: `${e.message || "Internal Server Error"}`
         });
     }
@@ -144,7 +144,7 @@ export const deliver = async (req, res) => {
         });
     } catch(e) {
         console.log(e);
-        res.status(500).json({
+        res.status(e.status || 500).json({
             error: `${e.message || "Internal Server Error"}`
         });
     }

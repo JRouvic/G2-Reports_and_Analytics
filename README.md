@@ -1,11 +1,10 @@
 # 3A's Kitchen
-
 Online ordering system for 3A's Kitchen (customer, admin and rider sides).
 
 ## Setup (every member, after cloning your fork)
 
-1. **Database** - start MySQL (XAMPP), then import `database/kitchen_3as.sql` in phpMyAdmin.
-   It creates the `kitchen_3as` database, all tables and a default admin account.
+1. **Database** - start MySQL (XAMPP), then import `database/threeas_kitchendb.sql` in phpMyAdmin.
+   It creates the `threeas_kitchendb` database, all tables and a default admin account.
 2. **Environment** - copy `.env.example` to `.env` and fill it in (DB login, Gmail app password for OTP).
 3. **Backend**
    ```

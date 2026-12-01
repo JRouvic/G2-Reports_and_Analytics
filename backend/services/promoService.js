@@ -1,6 +1,13 @@
 import * as promoModel from '../models/promoModel.js';
 
-const today = () => new Date().toISOString().slice(0, 10);
+export class PromoError extends Error {
+    constructor(message, status = 400) {
+        super(message);
+        this.status = status;
+    }
+}
+
+const today = promoModel.localToday;
 
 const doesPromoExist = async (code) => {
     const existing = await promoModel.findPromoByCode(code);
@@ -20,37 +27,37 @@ export const fetchAllPromos = async () => {
 // insert
 export const createPromo = async (promo) => {
     if (!promo.code || !promo.code.trim()) {
-       throw new Error('Promo code is required.');
+       throw new PromoError('Promo code is required.');
     }
 
    if (!(Number(promo.value) > 0)) {
-        throw new Error('Value must be greater than 0.');
+        throw new PromoError('Value must be greater than 0.');
     }
 
     if (promo.type === '%' && Number(promo.value) > 100) {
-        throw new Error('Percent cannot exceed 100.');
+        throw new PromoError('Percent cannot exceed 100.');
    }
 
     if (!promo.expires_on) {
-        throw new Error('Expiry date is required.');
+        throw new PromoError('Expiry date is required.');
     }
 
     if (promo.expires_on <= today()) {
-        throw new Error('Expiry date must be after today.');
+        throw new PromoError('Expiry date must be after today.');
     }
 
     const existing = await doesPromoExist(promo.code.trim().toUpperCase());
     if (existing.result) {
-        throw new Error('This code already exists.');
+        throw new PromoError('This code already exists.', 409);
     }
 
     await promoModel.insert({
         code:        promo.code.trim().toUpperCase(),
         type:        promo.type,
-       value:       Number(promo.value),
+        value:       Number(promo.value),
         minOrder:    Number(promo.min_order) || 0,
         expiresOn:   promo.expires_on,
-       usageLimit:  promo.usage_limit ? Number(promo.usage_limit) : null,
+        usageLimit:  promo.usage_limit ? Number(promo.usage_limit) : null,
         oncePerUser: promo.once_per_user ? 1 : 0,
     });
 
@@ -59,9 +66,15 @@ export const createPromo = async (promo) => {
 
 // toggle
 export const togglePromo = async (code, enabled) => {
-   const existing = await doesPromoExist(code);
+    if (typeof enabled !== 'boolean') {
+        throw new PromoError('"enabled" must be true or false.');
+    }
+
+    code = String(code).trim().toUpperCase();
+    const existing = await doesPromoExist(code);
+
     if (!existing.result) {
-        throw new Error('Promo code does not exist.');
+        throw new PromoError('Promo code does not exist.', 404);
     }
 
     await promoModel.update({ code, enabled });
@@ -70,9 +83,10 @@ export const togglePromo = async (code, enabled) => {
 
 // delete
 export const deletePromo = async (code) => {
+    code = String(code).trim().toUpperCase();
     const existing = await doesPromoExist(code);
-   if (!existing.result) {
-        throw new Error('Promo code does not exist.');
+    if (!existing.result) {
+        throw new PromoError('Promo code does not exist.', 404);
     }
 
     await promoModel.remove(code);
@@ -80,27 +94,35 @@ export const deletePromo = async (code) => {
 }
 
 // validate
-export const validatePromo = async (code, subtotal) => {
+export const validatePromo = async (code, subtotal, userId) => {
     if (!code) {
-        throw new Error('Promo code is required.');
+        throw new PromoError('Promo code is required.');
     }
 
     const existing = await doesPromoExist(code.trim().toUpperCase());
     if (!existing.result) {
-        throw new Error('This promo code is invalid or has expired.');
+        throw new PromoError('This promo code is invalid or has expired.', 404);
     }
 
     const p = existing.promo;
     if (!p.enabled || p.expires_on <= today()) {
-        throw new Error('This promo code is invalid or has expired.');
+        throw new PromoError('This promo code is invalid or has expired.', 404);
     }
 
-   if (p.usage_limit && p.used_count >= p.usage_limit) {
-      throw new Error('This promo code has reached its usage limit.');
+    if (p.usage_limit && p.used_count >= p.usage_limit) {
+      throw new PromoError('This promo code has reached its usage limit.', 409);
     }
 
-    if (subtotal < p.min_order) {
-        throw new Error(`Minimum order for this code is ₱${Number(p.min_order).toFixed(2)}.`);
+    if (!(Number(subtotal) >= 0)) {
+        throw new PromoError('Subtotal must be a number.');
+    }
+
+    if (Number(subtotal) < Number(p.min_order)) {
+        throw new PromoError(`Minimum order for this code is ₱${Number(p.min_order).toFixed(2)}.`);
+    }
+
+    if (p.once_per_user && userId && await promoModel.userAlreadyUsed(p.code, userId)) {
+        throw new PromoError('You have already used this promo code.', 409);
     }
 
     return p;
